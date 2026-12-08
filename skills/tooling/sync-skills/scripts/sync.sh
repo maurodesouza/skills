@@ -3,6 +3,7 @@
 #
 # Usage: sync.sh [--dry-run]
 #
+# Source: skills/<category>/<name>/SKILL.md in this repository.
 # Layout (the one used by the existing installs):
 #   ~/.agents/skills/<name>   copy of the skill (Codex reads it)
 #   ~/.claude/skills/<name>   symlink to ../../.agents/skills/<name> (Claude Code)
@@ -32,12 +33,21 @@ branch="$(git -C "$SOURCE" rev-parse --abbrev-ref HEAD)"
 dirty="$(git -C "$SOURCE" status --porcelain | wc -l | tr -d ' ')"
 echo "source: $SOURCE (branch $branch, $dirty uncommitted changes)"
 
-# A skill is a top-level folder with a SKILL.md.
+# A skill is a folder skills/<category>/<name>/ with a SKILL.md, installed by its flat <name>.
 skills=()
-for dir in "$SOURCE"/*/; do
-  [ -f "$dir/SKILL.md" ] && skills+=("$(basename "$dir")")
+declare -A skill_dir=()
+for file in "$SOURCE"/skills/*/*/SKILL.md; do
+  [ -f "$file" ] || continue
+  dir="$(dirname "$file")"
+  name="$(basename "$dir")"
+  if [ -n "${skill_dir[$name]:-}" ]; then
+    echo "error: duplicate skill name '$name': ${skill_dir[$name]#"$SOURCE"/} and ${dir#"$SOURCE"/}" >&2
+    exit 1
+  fi
+  skill_dir[$name]="$dir"
+  skills+=("$name")
 done
-[ "${#skills[@]}" -gt 0 ] || { echo "error: no skills found in $SOURCE" >&2; exit 1; }
+[ "${#skills[@]}" -gt 0 ] || { echo "error: no skills found in $SOURCE/skills" >&2; exit 1; }
 
 run mkdir -p "$AGENTS_DIR" "$CLAUDE_DIR"
 
@@ -47,12 +57,12 @@ for name in "${skills[@]}"; do
   target="$AGENTS_DIR/$name"
   if [ ! -e "$target" ]; then
     added+=("$name")
-  elif [ -n "$(rsync -a --delete --dry-run --itemize-changes --exclude .git "$SOURCE/$name/" "$target/")" ]; then
+  elif [ -n "$(rsync -a --delete --dry-run --itemize-changes --exclude .git "${skill_dir[$name]}/" "$target/")" ]; then
     updated+=("$name")
   else
     unchanged+=("$name")
   fi
-  run rsync -a --delete --exclude .git "$SOURCE/$name/" "$target/"
+  run rsync -a --delete --exclude .git "${skill_dir[$name]}/" "$target/"
 
   link="$CLAUDE_DIR/$name"
   expected="../../.agents/skills/$name"
@@ -61,7 +71,7 @@ for name in "${skills[@]}"; do
     [ "$(readlink "$link")" = "$expected" ] || { run ln -sfn "$expected" "$link"; claude_notes+=("$name: symlink repointed"); }
   elif [ -d "$link" ]; then
     # A real folder installed by something else: keep its type, only sync its content.
-    run rsync -a --delete --exclude .git "$SOURCE/$name/" "$link/"
+    run rsync -a --delete --exclude .git "${skill_dir[$name]}/" "$link/"
     claude_notes+=("$name: real folder, content synced")
   else
     run ln -s "$expected" "$link"
