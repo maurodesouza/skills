@@ -21,7 +21,7 @@ The repository is the source of truth. Do not edit skills in the global folders.
 
 # 1. Source
 
-The source is the repository `~/organizations/me/skills`. Every top-level folder with a `SKILL.md` is a skill.
+The source is the repository `~/organizations/me/skills`. Every folder `skills/<category>/<skill>/` with a `SKILL.md` is a skill.
 
 Before syncing, check its state (`git -C ~/organizations/me/skills status` and current branch):
 
@@ -33,8 +33,8 @@ Before syncing, check its state (`git -C ~/organizations/me/skills status` and c
 Run the script of this skill, from the repository copy:
 
 ```bash
-~/organizations/me/skills/sync-skills/scripts/sync.sh          # sync
-~/organizations/me/skills/sync-skills/scripts/sync.sh --dry-run # preview
+~/organizations/me/skills/skills/tooling/sync-skills/scripts/sync.sh          # sync
+~/organizations/me/skills/skills/tooling/sync-skills/scripts/sync.sh --dry-run # preview
 ```
 
 The script:

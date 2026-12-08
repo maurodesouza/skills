@@ -29,7 +29,7 @@ me ─► roadmap ─► backlog ─► roadmap-implementer ─► tech-lead ─
 * **`roadmap`** is the only part I talk to. I dump ideas (new projects, features, changes) and it organizes them into a backlog, asking only what is really ambiguous. That is the last time anyone asks me anything.
 * **`roadmap-implementer`** consumes the backlog: it picks the next ready item, creates the project when it is a new one (private GitHub repository), calls the Tech Lead with the `autonomous` flag (no questions, assumptions written in the Epic) and records the result. An item that needs me is marked `blocked` with the reason, and the agent moves on.
 
-The backlog is a `roadmap/` folder with its own git repository, one Markdown file per item (format in `roadmap/references/format.md`):
+The backlog is a `roadmap/` folder with its own git repository, one Markdown file per item (format in [`roadmap/references/format.md`](skills/roadmap/roadmap/references/format.md)):
 
 * Organization roadmap: `~/organizations/<org>/roadmap/`, covering every project of the organization, including projects that don't exist yet.
 * Project roadmap: `<project>/roadmap/`, ignored by the project's own git.
@@ -60,7 +60,7 @@ Or by hand, one chat per item, also alongside the runner and alongside `/roadmap
 /roadmap-implementer 0007     # that item, if it is ready
 ```
 
-Each run claims its own item (`roadmap/.claims/`) and only takes the backlog write lock (`roadmap/.lock`) for the few seconds it reads or commits roadmap files, never while planning or implementing. Each Epic is built in its own worktree, so the main checkout of every project stays free for testing. A run that dies (closed chat, crash) leaves its item `in-progress`; the next run returns it to `pending`. The lock and claims are handled by `roadmap/scripts/backlog.sh` and need `flock` (util-linux).
+Each run claims its own item (`roadmap/.claims/`) and only takes the backlog write lock (`roadmap/.lock`) for the few seconds it reads or commits roadmap files, never while planning or implementing. Each Epic is built in its own worktree, so the main checkout of every project stays free for testing. A run that dies (closed chat, crash) leaves its item `in-progress`; the next run returns it to `pending`. The lock and claims are handled by [`roadmap/scripts/backlog.sh`](skills/roadmap/roadmap/scripts/backlog.sh) and need `flock` (util-linux).
 
 To run it as a `systemd --user` service (`~/.config/systemd/user/roadmap-fragiola.service`):
 
@@ -201,11 +201,47 @@ My opinions are still here, but they are only applied where they fit. A library 
 
 </details>
 
+## Installation
+
+The skills live in `skills/<category>/<skill>/SKILL.md`. They call each other (the Tech Lead needs its sub-skills, the Epic Implementer needs its own, and both need `project-architecture`), so install all of them unless you know which ones you need.
+
+Pick one method per agent: installing both gives you every skill twice.
+
+<details>
+<summary><strong>Any agent, as editable files</strong> (<a href="https://skills.sh">skills.sh</a>)</summary>
+
+```bash
+npx skills@latest add maurodesouza/skills                     # choose skills and agents interactively
+npx skills@latest add maurodesouza/skills -a claude-code      # cursor, codex, opencode, ...
+npx skills@latest add maurodesouza/skills --skill tech-lead   # only some skills
+npx skills@latest add maurodesouza/skills --list              # list them without installing
+```
+
+The skills are copied into your project (`.claude/skills`, `.agents/skills`, ...); add `-g` to install them for your user instead. Update with `npx skills@latest update`, and run `add` again to pick up new skills.
+
+</details>
+
+<details>
+<summary><strong>Claude Code plugin</strong></summary>
+
+```text
+/plugin install maurodesouza-skills --marketplace maurodesouza/skills
+```
+
+On older Claude Code versions, add the marketplace first:
+
+```text
+/plugin marketplace add maurodesouza/skills
+/plugin install maurodesouza-skills@maurodesouza
+```
+
+The plugin is described in [`.claude-plugin/`](.claude-plugin/).
+
+</details>
+
 ## Usage
 
-Copy the skills you want into your project (`.claude/skills` for Claude Code, `.agents/skills` for Codex), or into your user skills folder to use them everywhere.
-
-To keep the global skills in sync with this repository, run `/sync-skills` (or `sync-skills/scripts/sync.sh`, `--dry-run` to preview). It copies every skill to `~/.agents/skills` (Codex) and links it in `~/.claude/skills` (Claude Code), removes skills deleted from the repository and never touches skills installed from other sources.
+To keep the global skills in sync with this repository, run `/sync-skills` (or [`skills/tooling/sync-skills/scripts/sync.sh`](skills/tooling/sync-skills/scripts/sync.sh), `--dry-run` to preview). It copies every skill to `~/.agents/skills` (Codex) and links it in `~/.claude/skills` (Claude Code), removes skills deleted from the repository and never touches skills installed from other sources.
 
 Then start with the Tech Lead:
 
@@ -221,6 +257,6 @@ Or feed the roadmap and let the runner do the rest:
 
 ## Notes
 
-* The library and back-end profiles don't have their own opinion skills yet. For now they only follow the defaults in `project-architecture/references/`.
+* The library and back-end profiles don't have their own opinion skills yet. For now they only follow the defaults in [`project-architecture/references/`](skills/planning/project-architecture/references/).
 * The skills are written in English, but `clarify-first` asks its questions in Portuguese, because that is how I work.
 * Commits, pull requests, issues and documentation never follow the language of the conversation. `epic-repository-rules` reads the rule files and the last 20 commits, pull requests and issues, and those records follow the language and conventions established there. Without a pattern, they are in English.
