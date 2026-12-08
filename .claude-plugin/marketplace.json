@@ -1,0 +1,24 @@
+{
+  "name": "maurodesouza",
+  "owner": {
+    "name": "Mauro de Souza",
+    "url": "https://github.com/maurodesouza"
+  },
+  "description": "Mauro de Souza's agent skills, as an installable Claude Code plugin.",
+  "plugins": [
+    {
+      "name": "maurodesouza-skills",
+      "source": "./",
+      "version": "1.0.0",
+      "description": "Tech Lead, Epic Implementer, autonomous roadmap and opinionated architecture skills.",
+      "category": "development",
+      "keywords": [
+        "skills",
+        "tech-lead",
+        "epic",
+        "github",
+        "roadmap"
+      ]
+    }
+  ]
+}
