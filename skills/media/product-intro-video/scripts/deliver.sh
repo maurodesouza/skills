@@ -9,8 +9,8 @@
 #    attached video is 10 MB): CRF 20 first, a two-pass bitrate fit if larger.
 # 4. Measures loudness (target −17 to −14 LUFS, true peak ≤ −1 dBTP).
 # 5. Writes $VIDEOS_DIR/<product-name>-intro.mp4 (default ~/organizations/videos),
-#    plus <work>/poster.jpg and <work>/preview-in-vscode.mp4 (FLAC audio: VS Code
-#    cannot play AAC).
+#    plus <work>/poster.jpg and <work>/preview-in-vscode.mp4 (MP3 audio: VS Code
+#    plays neither AAC nor FLAC nor Opus).
 set -euo pipefail
 
 COMP="${1:?usage: deliver.sh <composition-dir> <product-name> [--skip-check]}"
@@ -65,7 +65,7 @@ mv "$TMP" "$OUT"
 
 echo "→ poster and preview"
 ffmpeg -hide_banner -loglevel error -y -ss 3 -i "$OUT" -frames:v 1 -q:v 3 "$WORK/poster.jpg"
-ffmpeg -hide_banner -loglevel error -y -i "$OUT" -c:v copy -c:a flac "$WORK/preview-in-vscode.mp4"
+ffmpeg -hide_banner -loglevel error -y -i "$OUT" -c:v copy -c:a libmp3lame -b:a 192k -movflags +faststart "$WORK/preview-in-vscode.mp4"
 
 echo "→ loudness"
 loud="$(ffmpeg -nostats -i "$OUT" -af ebur128=peak=true -f null - 2>&1 | sed -n '/Summary/,$p')"
