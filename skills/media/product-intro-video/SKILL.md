@@ -1,6 +1,6 @@
 ---
 name: product-intro-video
-description: Make a narrated 1-2 minute intro or explainer video of a product (library, app, CLI, service) for its README - what it is, the problem, how it works, a real example run, usage and where to get it - with a local AI voice (Kokoro), a music bed and a HyperFrames composition, delivered as ~/organizations/videos/<product-name>-intro.mp4 (H.264, at most 10 MB) for the user to drag into GitHub. Use for "intro video", "explainer video", "README video", "presentation video of <project>", or "/product-intro-video".
+description: Make a short, feature-led narrated intro video of a product (library, app, CLI, service) for its README - real footage of the product's own examples, its core idea proved on screen, one feature per scene, how to install - with a local AI voice (Kokoro), a music bed and a HyperFrames composition, delivered as ~/organizations/videos/<product-name>-intro.mp4 (H.264, at most 10 MB) for the user to drag into GitHub. Use for "intro video", "explainer video", "README video", "presentation video of <project>", or "/product-intro-video".
 ---
 
 # User Input
@@ -18,7 +18,7 @@ $ARGUMENTS
 
 # Objective
 
-One video that a stranger landing on the README watches to understand, in 1-2 minutes, what the product is, what it solves, how it works and how to start. Everything on screen and in the voice is true and traceable to the product's own files.
+One video that a stranger landing on the README watches to *see* the product: real footage of it working, the idea that makes it different, its best features one by one, and how to install it. Usually 45-75 s; as long as the features need, never padded. It stays on the README for a long time: no versions, no release stage, no "may change". Everything on screen and in the voice is true and traceable to the product's own files.
 
 The deliverable is **one file**: `~/organizations/videos/<product-name>-intro.mp4`. The user drags it into GitHub's editor, which uploads it and writes the `user-attachments` link into the README. So:
 
@@ -43,17 +43,19 @@ Needs `node`, `npx`, `uv`, `ffmpeg`. HyperFrames runs through `npx hyperframes@0
 
 Read, without changing anything: README, docs folder, spec, CHANGELOG, manifests (`package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`...), examples, tests and fixtures, the license, the published registries (npm, PyPI, crates.io...) and the GitHub repository's About.
 
-Write `WORK/facts.md`: every fact the video may use, each with its source (file and line, or URL). Include: one-line definition, the problem it solves, the core idea, how it works (steps), why this approach (the README's own reasons), the install lines per language/platform, the license, the URL, the numbers worth showing (tests, fixtures, languages, versions) and **what the product does not do** (limits, non-goals).
+Write `WORK/facts.md`: every fact the video may use, each with its source (file and line, or URL). Include: one-line definition, the problem it solves, the core idea, how it works (steps), why this approach (the README's own reasons), the install lines per language/platform, the license, the URL, the live examples (URLs, ids, what each shows) and **what the product does not do** (limits, non-goals). Versions are not video facts.
 
 Only public material: skip files the repository ignores, private notes, planning files, other repositories and anything not shipped. When the README and the code disagree, the code wins and the README line is reported to the user as stale.
 
 # 2. Script
 
-Follow `references/storyboard.md`: the scene arc, the timing (target 90-120 s, hard cap 2:00 unless the user asked for longer), how to write for the voice and the honesty rules. Write `WORK/narration.json` (one line per scene) and `WORK/script.md` (per scene: the line, what is on screen, its sources in `facts.md`).
+Follow `references/storyboard.md`: the feature-led arc, the timing (usually 45-75 s, hard cap 2:00, never padded), how to write for the voice and the honesty rules. Write `WORK/narration.json` (one line per scene) and `WORK/script.md` (per scene: the line, what is on screen, its sources in `facts.md`).
 
-# 3. Real Example
+# 3. Footage
 
-The example scene shows the real thing. Run the product on a small, realistic input (the README's example, a test fixture, the CLI with `--help`) and save input and output under `WORK/demo/`. On screen, input and output are copied **character for character** from those files; only whitespace may be rewrapped to fit. If the product cannot run locally, use an example the README or the tests show verbatim, and say so in `script.md`. Never invent output.
+Every feature scene shows the real product. Record its live examples (docs-site embeds, the examples app, a local dev server) with `scripts/record.mjs`, following `references/look.md` > Footage: one script per scene under `WORK/footage-src/`, writing `WORK/footage/<scene>.mp4` and stills. Open a contact sheet of each clip before using it.
+
+A product with no UI: run it for real (CLI commands, a Node script on the published package) and save input and output under `WORK/demo/`; on screen they are typed out **character for character**, only whitespace may be rewrapped. Never invent output.
 
 # 4. Voice
 
@@ -70,6 +72,8 @@ node $SKILL/scripts/scaffold.mjs $WORK --title "<product> intro" [--music none]
 ```
 
 Creates `WORK/composition/index.html`: 1920×1080, the fonts, the voice, the music bed, one `<section class="clip">` per narration line already timed to it, palette variables and a GSAP timeline with one entrance per scene. Fill each scene following `references/look.md`: the product's colors and logo, one idea per scene, real code cards, every word that matters on screen.
+
+Approved reference: `~/organizations/videos/.work/dockable/v2/` (`build.py` generates the composition from `voice.json` and the footage lengths, `style.css`, `scenes.mjs`). Copy its structure and helpers, never its content.
 
 Keep the scaffold's timing: a scene starts on its line. Extra motion inside a scene is timed to a fraction of its line (`start + (end - start) * f`), as absolute times in the one timeline.
 
@@ -88,7 +92,7 @@ npx --yes hyperframes@0.8.122 snapshot $WORK/composition --at <one time per scen
 bash $SKILL/scripts/deliver.sh $WORK/composition <product-name>
 ```
 
-Checks, renders at 30 fps, encodes H.264 + AAC with faststart (CRF 20, or a two-pass fit when over 9.5 MB), writes `OUT`, `WORK/poster.jpg` and `WORK/preview-in-vscode.mp4` (FLAC audio: VS Code cannot play AAC), and measures loudness. Exit 2 means the loudness is outside −17 to −14 LUFS or the true peak is above −1 dBTP: change the `data-volume` of the voice (default 0.8) or music (0.11) and run again.
+Checks, renders at 30 fps, encodes H.264 + AAC with faststart (CRF 20, or a two-pass fit when over 9.5 MB), writes `OUT`, `WORK/poster.jpg` and `WORK/preview-in-vscode.mp4` (MP3 audio: VS Code plays neither AAC nor FLAC nor Opus), and measures loudness. Exit 2 means the loudness is outside −17 to −14 LUFS or the true peak is above −1 dBTP: change the `data-volume` of the voice (default 0.8) or music (0.11) and run again.
 
 Then look at the render itself, not the composition:
 
