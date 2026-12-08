@@ -1,0 +1,12 @@
+[project]
+name = "product-intro-video-tools"
+version = "0.1.0"
+description = "Python tooling for the product-intro-video skill: local text-to-speech for `hyperframes tts` (kokoro-onnx)."
+requires-python = ">=3.11,<3.14"
+dependencies = [
+  "kokoro-onnx>=0.4",
+  "soundfile>=0.12",
+]
+
+[tool.uv]
+package = false

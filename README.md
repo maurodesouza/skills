@@ -169,6 +169,15 @@ My opinions are still here, but they are only applied where they fit. A library 
 </details>
 
 <details>
+<summary>Media</summary>
+
+| Skill | What it does |
+| --- | --- |
+| `product-intro-video` | Makes a narrated 1-2 minute intro video of a product for its README (what it is, the problem, how it works, a real example run, usage, install), grounded in the repository's own files, with a local AI voice (Kokoro), a music bed and HyperFrames. Delivers `~/organizations/videos/<product-name>-intro.mp4` (H.264, at most 10 MB) to drag into GitHub's editor, and never commits to the product's repository |
+
+</details>
+
+<details>
 <summary>Opinions (React app)</summary>
 
 | Skill | What it does |
