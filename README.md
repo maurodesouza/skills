@@ -160,6 +160,15 @@ My opinions are still here, but they are only applied where they fit. A library 
 </details>
 
 <details>
+<summary>GitHub</summary>
+
+| Skill | What it does |
+| --- | --- |
+| `github-about` | Fills the About section of one or more repositories autonomously, from each README and its files: description with emojis (130-190 characters), topics and homepage, applied with `gh` without asking (`missing` only touches repositories without description or topics, `dry-run` changes nothing). GitHub has no API for the Releases, Packages and Deployments checkboxes, so it lists which ones to uncheck by hand |
+
+</details>
+
+<details>
 <summary>Opinions (React app)</summary>
 
 | Skill | What it does |
