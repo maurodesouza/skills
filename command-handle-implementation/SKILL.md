@@ -7,7 +7,7 @@ description: Implement command handles for the current feature, in projects that
 
 ## When to use
 
-Use this skill whenever you need to create or modify a command Handle — the component responsible for registering `command.handle()` listeners.
+Use this skill whenever you need to create or modify a command Handle — the component responsible for registering the handlers of a domain.
 
 This includes:
 
@@ -17,14 +17,22 @@ This includes:
 
 Do not use this skill for general command architecture questions or command dispatching. Follow the `command-bus-architecture` skill instead.
 
-If `src/lib/command/` does not exist, invoke the `setup-command-system` skill before implementing the Handle.
+## Which bus the project has
+
+* `@fragiola/command-bus-react` in `package.json`: the package. This skill describes it.
+* No `src/lib/command/` at all: invoke `setup-command-system` first; it installs the package.
+* `src/lib/command/command-bus.ts` exists (the vendored V2): keep it, do not migrate. The file
+  structure, the flat domains and the Store/Handle split below still apply, but actions are typed
+  with `Action` / `ScopedAction` and registered with `command.handle` inside `useEffect`. Follow
+  `command-bus-architecture/references/legacy-v2.md` for that part.
 
 ## Before implementation
 
 1. Identify the domain/feature that owns the Handle.
-2. Confirm whether the action is `Action` or `ScopedAction`.
+2. Decide the action type: `AsyncAction` (the default), `ScopedAsyncAction` (one handler per instance), `SyncAction` / `ScopedSyncAction` (only for high-frequency updates that must land in the same frame: dragging, sliders, pointer tracking).
 3. Check whether the action declaration already exists.
 4. Check whether a Handle already exists for the domain.
+5. For a command that takes time, answer: what happens when it is called again before the previous call finished? That is its `concurrency`.
 
 Do not change the action scope or architecture merely to simplify the implementation.
 
@@ -54,10 +62,21 @@ If the action is new:
 
 * Add it to the domain's `<domain>-actions.ts`, inside the single `interface Actions { <domain>: { ... } }` declaration of that file.
 * Extend `#/lib/command/global` through module augmentation. Never augment any other interface, never nest a third level.
+* Import the action types from `@fragiola/command-bus-react`.
 * Register it in the domain's existing Handle. Do not create a second Handle for the same domain.
-* Use `Action` for global actions.
-* Use `ScopedAction` for instance-specific actions.
 * Never modify the global `Actions` interface directly.
+
+```typescript
+import type { AsyncAction } from "@fragiola/command-bus-react";
+
+declare module "#/lib/command/global" {
+    interface Actions {
+        myDomain: {
+            doThing: AsyncAction<Payload, Result>; // payload type, then result type; both optional
+        };
+    }
+}
+```
 
 If the action already exists, reuse its existing declaration. Do not redeclare it.
 
@@ -65,96 +84,78 @@ If the action already exists, reuse its existing declaration. Do not redeclare i
 
 Handler functions MUST:
 
-* Be defined inside the component.
-* Be defined outside `useEffect`.
+* Be named functions defined inside the component.
 * Contain the application/orchestration logic.
-* Call store mutations when state needs to change.
-* Call external APIs when required.
+* Call store setters when state needs to change.
+* Call external APIs when required, passing the `signal` of the handler context to every cancellable call.
 * Dispatch other commands when required.
 
 Example:
 
-```typescript
+```tsx
+import type { HandlerContext } from "@fragiola/command-bus-react";
+import { useHandle } from "#/lib/command";
+
 export function MyHandle() {
-  async function handleDoThing(payload: Payload) {
-    const result = await api.process(payload);
+    async function handleDoThing(payload: Payload, { signal }: HandlerContext) {
+        const result = await api.process(payload, { signal });
 
-    myStore.setData(result);
-  }
+        myStore.setData(result);
+    }
 
-  useEffect(() => {
-    const disposes = [
-      command.handle("myDomain.doThing", handleDoThing),
-    ];
+    useHandle("myDomain.doThing", handleDoThing, { concurrency: "drop" });
 
-    return () => {
-      for (const dispose of disposes) dispose();
-    };
-  }, []);
-
-  return null;
+    return null;
 }
 ```
 
 ## Registration
 
-`command.handle()` MUST:
+Register with `useHandle(command, handler, config?)`, one call per action, at the top level of the Handle component:
 
-* Be called inside `useEffect`.
-* Receive handlers by reference.
-* Receive `{ instanceId }` when registering a `ScopedAction`.
-* Return a disposer that is cleaned up.
+* It registers once, always calls the latest function and disposes on unmount. No `useEffect`, no `useCallback`, no disposer to keep, no lint suppression.
+* Pass the handler by reference.
+* A scoped action receives `{ instanceId }`; `meta: { label }` describes the instance for `useInstances`.
+* A sync action receives `{ sync: true }` and its handler is not async.
+* Options other than `instanceId` are read when the handler registers: never compute `concurrency`, `debounce` or `meta` from state.
 
 Do not put handler logic inline:
 
 ```typescript
 // ❌ Wrong
-command.handle("myDomain.doThing", async (payload) => {
-  // logic
+useHandle("myDomain.doThing", async (payload) => {
+    // logic
 });
-```
 
-Use a named handler instead:
-
-```typescript
 // ✅ Correct
 async function handleDoThing(payload: Payload) {
-  // logic
+    // logic
 }
 
-command.handle("myDomain.doThing", handleDoThing);
+useHandle("myDomain.doThing", handleDoThing);
 ```
 
-## Cleanup
+`command.handle()` is only for code outside a component, which then disposes what it returns. A Handle never uses it.
 
-Store every disposer returned by `command.handle()`.
+## Concurrency, rate control and cancellation
 
-Dispose every handler when the Handle unmounts.
+Declare `concurrency` on the handler of every command that calls an API or takes time:
 
-```typescript
-useEffect(() => {
-  const disposes = [
-    command.handle("domain.action", handleAction),
-    command.handle("domain.otherAction", handleOtherAction),
-  ];
+| When called again before it finished | Policy |
+| --- | --- |
+| Both should run | `parallel` (default) |
+| Only the newest matters (search, filters, autosave) | `latest` |
+| Ignore the new call (submit, payment) | `drop` |
+| One after the other, in order (ordered mutations) | `queue` |
+| Once more with the newest data when this one ends | `queue-latest` |
+| It is the same request, reuse it (loading a resource) | `share` |
 
-  return () => {
-    for (const dispose of disposes) dispose();
-  };
-}, []);
-```
+* `lane` chooses which calls a policy arbitrates: a function for one lane per entity (`lane: (todo) => todo.id`), a shared name to join commands (`lane: "form"`).
+* `debounce` / `throttle` (also `"frame"`) run before the policy; `{ debounce: 300, concurrency: "latest" }` is the usual pair for search-as-you-type and autosave. `timeout` aborts a call that takes too long.
+* A call stopped by a policy, a timeout or a disposal rejects with `CommandAborted`. Code that awaits such a call and continues afterwards checks `isAborted(error)` and treats it as "nothing to do", not as a failure.
+* Never rebuild these by hand (flags in stores, timers, request ids).
 
-## Dependencies
-
-Use the correct `useEffect` dependencies.
-
-If handlers close over a stable store reference and dependencies intentionally need to be omitted, use:
-
-```typescript
-// biome-ignore lint/correctness/useExhaustiveDependencies: handlers close over the stable store reference
-```
-
-Always provide a clear reason for the suppression.
+Details: <https://fragiola.com/command-bus> (concepts: concurrency, rate control, cancellation).
 
 ## Store and Dispatching
 
@@ -163,20 +164,20 @@ Store rules, the Store/Handle split and dispatching rules are defined in `comman
 * Compute the next value, then write it with the plain setter: `store.setTasks([...store.tasks, created])`, `store.setTasks(store.tasks.map(task.map.update(id, patch)))`. The store has no `add`/`remove`/`update` methods; use utils only where they add something (`utils-implementation`).
 * Read derived values from the store (`store.$value`); never compute presentation values in the Handle.
 * To show a dialog, prepare its state, then `actions.modal.open(Content)` (a component or an element); to finish, `actions.modal.close()`.
+* Dispatch through the `actions` proxy; `command.dispatch()` only for external/realtime/AI triggers.
 
 See `command-bus-architecture/references/actions-and-handle.md` for a complete Handle.
-* Dispatch through the `actions` proxy; `command.dispatch()` only for external/realtime/AI triggers.
 
 ## Verification
 
 Before finishing:
 
 * [ ] Typecheck and lint pass (repository scripts from `epic-discover-repository`).
-* [ ] Handlers are outside `useEffect`.
-* [ ] `command.handle()` receives handlers by reference.
-* [ ] All disposers are cleaned up.
+* [ ] Handlers are named functions, registered with `useHandle` by reference.
+* [ ] No `command.handle()` and no registration `useEffect` in the Handle.
 * [ ] Scoped actions receive the correct `instanceId`.
-* [ ] New actions use module augmentation.
+* [ ] Every command that calls an API declares its `concurrency` and passes `signal`.
+* [ ] New actions use module augmentation, with types from `@fragiola/command-bus-react`.
 * [ ] Existing actions are not redeclared.
 * [ ] The action path is `<domain>.<verb>` and lives in the domain's only actions file and Handle.
 * [ ] MobX store contains primitives, plain setters and `$` derived values only.

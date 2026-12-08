@@ -19,16 +19,16 @@ src/features/kanban/components/handles/
 
 ```typescript
 // src/features/kanban/components/handles/task/task-actions.ts
+import type { AsyncAction } from "@fragiola/command-bus-react";
 import type { Priority, TaskFields, TaskResult } from "#/features/kanban/types";
-import type { Action } from "#/lib/command/types";
 
 declare module "#/lib/command/global" {
     interface Actions {
         task: {
-            create: Action<Partial<TaskFields> & { columnId: string }, TaskResult>;
-            delete: Action<{ taskId: string }>;
-            moveAdjacent: Action<{ taskId: string; direction: "left" | "right" }>;
-            setPriority: Action<{ taskId: string; priority: Priority }>;
+            create: AsyncAction<Partial<TaskFields> & { columnId: string }, TaskResult>;
+            delete: AsyncAction<{ taskId: string }>;
+            moveAdjacent: AsyncAction<{ taskId: string; direction: "left" | "right" }>;
+            setPriority: AsyncAction<{ taskId: string; priority: Priority }>;
         };
     }
 }
@@ -37,17 +37,17 @@ declare module "#/lib/command/global" {
 * The domain (`task`) is declared once, here, at the top level of `Actions`.
 * Paths are `<domain>.<verb>`: `actions.task.create(...)`. Never `actions.kanban.task.create(...)`.
 * Payloads are objects with named fields, so call sites read clearly.
+* `AsyncAction<Payload, Result>` is the default. `ScopedAsyncAction` is for one handler per instance; `SyncAction` / `ScopedSyncAction` only for high-frequency updates (dragging, sliders).
 
 ## Handle
 
 ```typescript
 // src/features/kanban/components/handles/task/task-handle.tsx
-import { useEffect } from "react";
 import { useKanban } from "#/features/kanban/hooks/use-kanban";
 import type { Priority, Task, TaskFields, TaskResult } from "#/features/kanban/types";
 import { column } from "#/features/kanban/utils/column/column";
 import { task } from "#/features/kanban/utils/task/task";
-import { command } from "#/lib/command";
+import { useHandle } from "#/lib/command";
 import { random } from "#/utils/random/random";
 
 type CreatePayload = Partial<TaskFields> & { columnId: string };
@@ -96,25 +96,17 @@ export function TaskHandle() {
         );
     }
 
-    // biome-ignore lint/correctness/useExhaustiveDependencies: handlers close over the stable store reference
-    useEffect(() => {
-        const disposes = [
-            command.handle("task.create", handleCreate),
-            command.handle("task.delete", handleDelete),
-            command.handle("task.moveAdjacent", handleMoveAdjacent),
-            command.handle("task.setPriority", handleSetPriority),
-        ];
-
-        return () => {
-            for (const dispose of disposes) dispose();
-        };
-    }, []);
+    useHandle("task.create", handleCreate);
+    useHandle("task.delete", handleDelete);
+    useHandle("task.moveAdjacent", handleMoveAdjacent);
+    useHandle("task.setPriority", handleSetPriority);
 
     return null;
 }
 ```
 
-* Every action of `task` is registered here, and only here.
+* Every action of `task` is registered here, and only here, with `useHandle`: it registers once, always calls the latest function and disposes on unmount. No `useEffect`, no disposers.
+* A handler that calls an API takes the context as second argument and declares its policy: `async function handleSave(payload, { signal }: HandlerContext)` with `useHandle("task.save", handleSave, { concurrency: "queue" })` (`command-handle-implementation`).
 * Each handler reads state, decides, computes the next value, then calls setters.
 * Simple changes are inline: the new entity is an object literal and `[...store.tasks, created]` adds it. Utils appear where they add something: a named predicate for `filter`/`find`, an immutable updater for `map`, real logic (`task.validate`, `column.neighbour`).
 * Handlers never compute presentation values; those are `$` getters in the store.

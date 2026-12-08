@@ -50,7 +50,7 @@ Report the facts `project-architecture` needs (it decides; this skill only repor
 * Project type signals: app entry (`index.html`, routes), library signals (`exports` / `main` / `peerDependencies`, library build), back-end signals (server framework, ORM, server entry), or none (empty / template only).
 * Architecture documentation: `docs/`, ADRs, architecture sections in `README.md` / `AGENTS.md` / `CLAUDE.md`.
 * How existing features are organized, and whether the organization is consistent.
-* Known opinion patterns already in use, if any: Command Bus (`src/lib/command/` with `command-bus.ts`, `index.ts`, `global.ts`, `types.ts`; `*-handle.tsx`, `*-actions.ts`), MobX stores (`mobx`, `mobx-react-lite`), Fragiola UI (`components.json` with the `@fragiola` registry, installed components).
+* Known opinion patterns already in use, if any: Command Bus (the `@fragiola/command-bus-react` package with `src/lib/command/index.ts` and `global.ts`, or the older vendored V2: `src/lib/command/` with `command-bus.ts`, `types.ts` - say which one; `*-handle.tsx`, `*-actions.ts`), MobX stores (`mobx`, `mobx-react-lite`), Fragiola UI (`components.json` with the `@fragiola` registry, installed components).
 
 Skills installed in `.claude/skills`, `.agents/skills` or `.codex/skills` are agent tooling, not project architecture.
 

@@ -83,7 +83,7 @@ Follow `command-bus-architecture`. Business behavior lives in Handles, so:
 * Test utils (`<domain>.test.ts`) that hold logic (validation, parsing, `map.update`, `array.move`). One-line predicates are covered by the Handle tests that use them.
 * Test Handles by mounting them, dispatching through `actions` and asserting the resulting MobX store state and dispatched actions.
 * Test components by asserting they render the values from `$<part>UI` and dispatch the expected actions.
-* Always unmount Handles between tests so registrations are disposed.
+* Always unmount Handles between tests so registrations are disposed (`useHandle` disposes on unmount).
 * Reset every field of global stores through their setters before each test, so an open modal or a filter never leaks into the next test.
 
 See `command-bus-architecture/references/store.md` and `references/actions-and-handle.md` for test examples.

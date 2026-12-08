@@ -175,7 +175,7 @@ My opinions are still here, but they are only applied where they fit. A library 
 | --- | --- |
 | `command-bus-architecture` | Every interaction is a Command Bus action, MobX stores only have state, setters and `$` derived values, all logic lives in Handles, components only read and present, and there is one modal for the whole app |
 | `command-handle-implementation` | How Handles are written and registered |
-| `setup-command-system` | Installs the Command Bus |
+| `setup-command-system` | Installs the Command Bus: the `@fragiola/command-bus-react` package (no vendored copy; projects on the old vendored V2 stay as they are) |
 | `fragiola-ui` | Every interface is built with Fragiola UI, with headless parts assembled explicitly |
 | `utils-implementation` | A util must earn its existence: no wrappers of one native operation, one namespace per domain |
 

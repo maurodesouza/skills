@@ -15,7 +15,7 @@ if (!root || !statSync(root, { throwIfNoEntry: false })?.isDirectory()) {
 }
 
 const IGNORED_DIRS = new Set(["node_modules", "dist", ".output", ".tanstack"]);
-// Vendored UI (Fragiola/shadcn) and the Command System reference are not app code.
+// Vendored UI (Fragiola/shadcn) and the bus setup in lib/command are not app code.
 const VENDORED = [
 	`${sep}components${sep}ui${sep}`,
 	`${sep}components${sep}atoms${sep}`,
@@ -247,7 +247,7 @@ function checkDuplicatedDomains() {
 
 // #region Handles, dialogs and components
 function checkHandle(file, source) {
-	for (const match of source.matchAll(/command\.handle\(\s*"([^"]+)"/g)) {
+	for (const match of source.matchAll(/(?:command\.handle|useHandle)\(\s*"([^"]+)"/g)) {
 		if (match[1].split(".").length !== 2) {
 			report(
 				file,

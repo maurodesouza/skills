@@ -65,7 +65,7 @@ Precedence, from strongest to weakest:
 
 | Status | Mode | What to follow |
 | --- | --- | --- |
-| `ESTABLISHED` | `EXISTING` | The project's rules and patterns. When those patterns are the ones of an opinion profile (e.g. the Command Bus in `src/lib/command/`, MobX stores, the Fragiola registry), select that profile's opinion skills: they document the project's own convention |
+| `ESTABLISHED` | `EXISTING` | The project's rules and patterns. When those patterns are the ones of an opinion profile (e.g. the Command Bus - `@fragiola/command-bus-react` or the vendored `src/lib/command/` -, MobX stores, the Fragiola registry), select that profile's opinion skills: they document the project's own convention |
 | `PARTIAL` | `EXISTING` | What exists, for the areas it covers. For areas with no precedent, use the opinion skills of the type **only if they are compatible** with what exists (never add MobX next to Zustand, or Fragiola next to another UI library). An incompatible gap is a significant architectural decision: report it as a stop condition |
 | `NONE` | `OPINIONATED` | The opinion skills of the project type (section 4) |
 

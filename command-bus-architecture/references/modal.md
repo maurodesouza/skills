@@ -37,14 +37,14 @@ export function FlexibleRender({ render: Render }: FlexibleRenderProps) {
 
 ```typescript
 // src/features/modal/components/handles/modal/modal-actions.ts
-import type { Action } from "#/lib/command/types";
+import type { AsyncAction } from "@fragiola/command-bus-react";
 import type { Renderable } from "#/types/renderable";
 
 declare module "#/lib/command/global" {
     interface Actions {
         modal: {
-            open: Action<Renderable>;
-            close: Action;
+            open: AsyncAction<Renderable>;
+            close: AsyncAction;
         };
     }
 }
@@ -54,10 +54,10 @@ declare module "#/lib/command/global" {
 
 ```tsx
 // src/features/modal/components/handles/modal/modal-handle.tsx
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { FlexibleRender } from "#/components/helpers/flexible-render/flexible-render";
 import { Dialog } from "#/components/ui/dialog";
-import { actions, command } from "#/lib/command";
+import { actions, useHandle } from "#/lib/command";
 import type { Renderable } from "#/types/renderable";
 
 /**
@@ -76,17 +76,8 @@ export function ModalHandle() {
         setContent(undefined);
     }
 
-    // biome-ignore lint/correctness/useExhaustiveDependencies: handlers only call the stable state setter
-    useEffect(() => {
-        const disposes = [
-            command.handle("modal.open", handleOpen),
-            command.handle("modal.close", handleClose),
-        ];
-
-        return () => {
-            for (const dispose of disposes) dispose();
-        };
-    }, []);
+    useHandle("modal.open", handleOpen);
+    useHandle("modal.close", handleClose);
 
     return (
         <Dialog.Root

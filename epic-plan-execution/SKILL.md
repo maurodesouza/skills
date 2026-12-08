@@ -33,7 +33,7 @@ In `EXISTING` mode, map the Issue onto the patterns the project already uses; do
 
 # 3. Prerequisites
 
-Mark as the first step the prerequisites of the Architecture Profile that are missing (for a new React app: `setup-command-system`, the MobX install verified with `epic-current-documentation`, and the Fragiola registry setup).
+Mark as the first step the prerequisites of the Architecture Profile that are missing (for a new React app: `setup-command-system` (installs `@fragiola/command-bus-react`), the MobX install verified with `epic-current-documentation`, and the Fragiola registry setup).
 
 # 4. Scope Check
 

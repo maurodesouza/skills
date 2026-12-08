@@ -1,6 +1,6 @@
 ---
 name: command-bus-architecture
-description: Opinionated architecture for React apps - every interaction is a Command Bus action, stores hold only state, setters and derived values, all logic lives in Handles, components only read and present, dialogs go through one app-wide modal. Use before planning, implementing or reviewing code in a React app that already uses the Command Bus (`src/lib/command/`), or in a new React app when `project-architecture` selects it. Never for libraries, back-ends or apps with another architecture.
+description: Opinionated architecture for React apps - every interaction is a Command Bus action, stores hold only state, setters and derived values, all logic lives in Handles, components only read and present, dialogs go through one app-wide modal. Use before planning, implementing or reviewing code in a React app that already uses the Command Bus (`@fragiola/command-bus-react`, or the older vendored copy in `src/lib/command/`), or in a new React app when `project-architecture` selects it. Never for libraries, back-ends or apps with another architecture.
 ---
 
 # User Input
@@ -15,7 +15,9 @@ Define how application code is written in a React app that follows this architec
 
 When it applies, this skill is the source of truth for architecture decisions made by `epic-plan-execution`, `epic-execution`, `command-handle-implementation`, `test-writer` and `reviewer`.
 
-The Command Bus used is **V2** (installed by `setup-command-system`). Do not use V3.
+The Command Bus is the package **`@fragiola/command-bus-react`** (Fragiola Command Bus, <https://fragiola.com/command-bus>), installed by `setup-command-system`. The app creates its bus once in `src/lib/command/index.ts` and imports `actions`, `command`, `useHandle`, `useTransition` and `useInstances` from `#/lib/command`.
+
+A project that still has the vendored V2 (`src/lib/command/command-bus.ts`, no package) stays on it: never install the package or migrate it unless the user asks. Every rule below applies there; the API differences are in `references/legacy-v2.md`. A new project never gets the vendored copy.
 
 # References
 
@@ -27,6 +29,7 @@ The rules below are short on purpose. The files in `references/` are the canonic
 | Actions and a Handle | `references/actions-and-handle.md` |
 | A component | `references/component.md` |
 | Anything that opens a dialog | `references/modal.md` |
+| Code in a project on the vendored V2 | `references/legacy-v2.md` |
 
 # 1. Core Rules
 
@@ -59,14 +62,14 @@ Actions are organized in **flat domains**: one top-level domain per entity or ap
 declare module "#/lib/command/global" {
     interface Actions {
         task: {
-            create: Action<TaskCreatePayload, TaskResult>;
-            delete: Action<{ taskId: string }>;
+            create: AsyncAction<TaskCreatePayload, TaskResult>;
+            delete: AsyncAction<{ taskId: string }>;
         };
     }
 }
 ```
 
-* `Action` for global actions, `ScopedAction` for instance-specific actions.
+* Action types come from `@fragiola/command-bus-react`: `AsyncAction` for global actions (the default), `ScopedAsyncAction` for instance-specific actions, `SyncAction` / `ScopedSyncAction` only for high-frequency updates that must land in the same frame (dragging, sliders, pointer tracking).
 
 Forbidden:
 
@@ -127,6 +130,7 @@ The Handle holds all logic. Implement it with `command-handle-implementation`.
 * Calculates the next state with utils and writes it through setters.
 * Calls APIs and performs side effects (storage, DOM, timers).
 * Dispatches other actions through `actions`.
+* Declares what happens when a command is called again before it finished (`concurrency`, `debounce`, `throttle`, `timeout` on `useHandle`) and passes the handler `signal` to cancellable work. These are never rebuilt by hand with flags, timers or request ids.
 * Turns failures into store state or another action, never into an exception thrown at the component.
 
 Handles are mounted once, as high as their context requires (app root for shared domains, feature root for feature domains, inside the Provider for scoped domains).
@@ -194,7 +198,7 @@ src/
 # 9. Loading State
 
 * When the UI presents a loading state, the Handle sets a loading primitive and the store exposes it through `$<part>UI`.
-* `useTransition` is only used where no store value is involved, e.g. disabling the button that dispatched the action.
+* `useTransition(key)` (from `#/lib/command`) is only used where no store value is involved, e.g. disabling the button that dispatched the action. The default key is `[command]`, or `[command, instanceId]` for a scoped action.
 
 # 10. Dispatching
 
@@ -204,7 +208,7 @@ src/
 
 # 11. Prerequisites
 
-* If `src/lib/command/` does not exist, run `setup-command-system` first.
+* If `src/lib/command/` does not exist, run `setup-command-system` first: it installs `@fragiola/command-bus-react` and creates the bus. The package is pre-approved.
 * If `mobx` / `mobx-react-lite` are not installed, install them (verify versions with `epic-current-documentation`). MobX is part of this architecture and is pre-approved.
 * MobX 7 decorators need a transform: Vite 8 / Vitest do not compile 2022.3 decorators on their own (tests fail with `SyntaxError: Invalid or unexpected token`). Install `@rolldown/plugin-babel`, `@babel/core` and `@babel/plugin-proposal-decorators` (pre-approved) and add this plugin first in both `vite.config.ts` and `vitest.config.ts`. Keep `experimentalDecorators` off in `tsconfig.json`.
 
@@ -247,5 +251,5 @@ It flags store methods that are not plain setters, stores without MobX decorator
 * [ ] Components do no calculation or value selection.
 * [ ] Dialogs are content sent through `modal.open(Content)` to the single `ModalHandle`.
 * [ ] Components reading stores are `observer`.
-* [ ] Handles dispose every registration on unmount.
+* [ ] Handles register with `useHandle`; commands that take time declare their `concurrency`.
 * [ ] `check-architecture.mjs` reports no violations.

@@ -87,7 +87,8 @@ Then review what the checker cannot see:
 * Do components that read stores use `observer`?
 * Are actions declared via module augmentation in `<domain>-actions.ts`?
 * Is dispatch done through the `actions` proxy (no unjustified `command.dispatch()`)?
-* Do Handles follow `command-handle-implementation` (named handlers, registration in `useEffect`, all disposers cleaned up)?
+* Do Handles follow `command-handle-implementation` (named handlers registered with `useHandle`, `concurrency` declared and `signal` passed on commands that call an API)? In a project on the vendored V2: registration in `useEffect`, all disposers cleaned up.
+* Does a new project use the `@fragiola/command-bus-react` package, with no vendored bus files in `src/lib/command/` besides `index.ts` and `global.ts`?
 
 ## Utils (when the profile selects `utils-implementation`)
 
