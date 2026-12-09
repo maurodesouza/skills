@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1280px; height: 640px; overflow: hidden; }
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 36px;
+    padding: 64px;
+    font-family: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    color: #f0f6fc;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(88, 166, 255, 0.28), transparent 45%),
+      radial-gradient(circle at 85% 80%, rgba(188, 140, 255, 0.28), transparent 45%),
+      #0d1117;
+    text-align: center;
+  }
+  body::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(240, 246, 252, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(240, 246, 252, 0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  h1 {
+    position: relative;
+    font-size: 88px;
+    font-weight: 800;
+    letter-spacing: -2px;
+    line-height: 1.05;
+    background: linear-gradient(90deg, #79c0ff, #d2a8ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  p {
+    position: relative;
+    max-width: 980px;
+    font-size: 34px;
+    line-height: 1.35;
+    color: #c9d1d9;
+  }
+  .icons {
+    position: relative;
+    display: flex;
+    gap: 28px;
+    padding: 18px 32px;
+    border: 1px solid rgba(240, 246, 252, 0.12);
+    border-radius: 20px;
+    background: rgba(22, 27, 34, 0.7);
+  }
+  .icons:empty { display: none; }
+  .icons img { width: 56px; height: 56px; object-fit: contain; border-radius: 12px; }
+</style>
+</head>
+<body>
+  <h1>{{TITLE}}</h1>
+  <p>{{TAGLINE}}</p>
+  <div class="icons">{{ICONS}}</div>
+</body>
+</html>

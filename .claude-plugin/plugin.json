@@ -19,6 +19,7 @@
   ],
   "skills": [
     "./skills/github/github-about",
+    "./skills/github/pretty-readme",
     "./skills/implementation/epic-cleanup",
     "./skills/implementation/epic-commit-progressively",
     "./skills/implementation/epic-current-documentation",

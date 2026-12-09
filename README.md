@@ -165,6 +165,7 @@ My opinions are still here, but they are only applied where they fit. A library 
 | Skill | What it does |
 | --- | --- |
 | `github-about` | Fills the About section of one or more repositories autonomously, from each README and its files: description with emojis (130-190 characters), topics and homepage, applied with `gh` without asking (`missing` only touches repositories without description or topics, `dry-run` changes nothing). GitHub has no API for the Releases, Packages and Deployments checkboxes, so it lists which ones to uncheck by hand |
+| `pretty-readme` | Writes or standardizes the README of one project or of every project in an organization folder, in the style of the [Profile Readme Generator](https://github.com/maurodesouza/profile-readme-generator) README: cover (kept, screenshot of the demo or generated), centered title and tagline, badges, anchor navigation, about, demo video, license and back to top, with sections chosen by the project's kind (study projects and apps get main technologies, requirements, starting and scripts; libraries get packages, installation and usage). Built only from the project's files, keeps the useful content of the old README, verifies anchors and links, and commits only the README and the cover (`dry-run`, `no-commit`, `push`) |
 
 </details>
 
